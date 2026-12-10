@@ -104,17 +104,13 @@
 
         /* === СТИЛИ ДЛЯ MINHASH/LSH === */
         .minhash-card {
-            background: #fff8e1; /* Легкий желтый оттенок для отличия */
+            background: #fff8e1;
             padding: 25px;
             border-radius: 10px;
             margin-top: 15px;
             border: 1px solid #ffe082;
         }
-        .similar-list {
-            list-style: none;
-            padding: 0;
-            margin-top: 10px;
-        }
+        .similar-list { list-style: none; padding: 0; margin-top: 10px; }
         .similar-item {
             background: white;
             padding: 10px;
@@ -131,6 +127,28 @@
             padding: 4px 8px;
             border-radius: 12px;
             font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        /* === НОВЫЕ СТИЛИ ДЛЯ АНОМАЛИЙ === */
+        .anomaly-section {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px dashed #e74c3c;
+        }
+        .anomaly-btn {
+            background-color: #e74c3c !important;
+            box-shadow: 0 2px 5px rgba(231, 76, 60, 0.3);
+        }
+        .anomaly-btn:hover {
+            background-color: #c0392b !important;
+        }
+        .anomaly-table th {
+            background-color: #fff5f5;
+            color: #c0392b;
+        }
+        .anomaly-score-high {
+            color: #c0392b;
             font-weight: bold;
         }
     </style>
@@ -267,6 +285,19 @@
         </div>
     </div>
 
+    <!-- Isolation Forest: Аномалии -->
+    <div class="section anomaly-section">
+        <h2 style="color: #c0392b;">🚨 Подозрительная активность (Isolation Forest)</h2>
+        <p class="desc">
+            Студенты с нетипичным поведением: возможное читерство, боты или технические ошибки.
+            Модель обучена на признаках: средняя оценка, стабильность, попытки, активность.
+        </p>
+
+        <button class="anomaly-btn" onclick="loadAnomalies()">🔍 Найти аномалии</button>
+
+        <div id="anomalyResult" class="result-box"></div>
+    </div>
+
 </div>
 
 <script>
@@ -336,6 +367,43 @@
             resBox.innerHTML = html;
         } else {
             resBox.innerHTML = '<div class="error">Похожих студентов не найдено или ID неверен.</div>';
+        }
+    }
+
+    // Новая функция для загрузки аномалий
+    async function loadAnomalies() {
+        const resBox = document.getElementById('anomalyResult');
+        resBox.style.display = 'block';
+        resBox.innerHTML = '<div style="color: #666;">⏳ Анализ поведения студентов...</div>';
+
+        try {
+            const response = await fetch('/anomalies');
+            const data = await response.json();
+
+            if (data.anomalies && data.anomalies.length > 0) {
+                let html = '<div class="error" style="margin-bottom: 10px;">⚠️ Найдено подозрительных записей:</div>';
+                html += '<table class="anomaly-table"><thead><tr>';
+                html += '<th>ID Студента</th><th>Ср. балл</th><th>Попыток</th><th>Активность</th><th>Anomaly Score</th>';
+                html += '</tr></thead><tbody>';
+
+                data.anomalies.forEach(a => {
+                    // Подсветка критических значений score
+                    const scoreClass = a.anomaly_score < -0.7 ? 'class="anomaly-score-high"' : '';
+                    html += `<tr ${scoreClass}>
+                        <td>${a.student_id}</td>
+                        <td>${a.avg_score.toFixed(1)}</td>
+                        <td>${a.attempts}</td>
+                        <td>${a.total_interactions}</td>
+                        <td>${a.anomaly_score.toFixed(4)}</td>
+                    </tr>`;
+                });
+                html += '</tbody></table>';
+                resBox.innerHTML = html;
+            } else {
+                resBox.innerHTML = '<div class="success">Аномалий не обнаружено. Данные чисты! ✅</div>';
+            }
+        } catch (e) {
+            resBox.innerHTML = '<div class="error">Ошибка при загрузке данных.</div>';
         }
     }
 </script>
